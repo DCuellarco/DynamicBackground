@@ -1,16 +1,17 @@
-# Materia — generador de fondos
+# DynamicMateria — generador de fondos
 
-**Materia** es un generador web interactivo de fondos procedurales. Combina una superficie mineral oscura, iluminación radial y tramas configurables mediante CSS y SVG.
+**DynamicMateria** es un generador web interactivo de fondos procedurales. Combina una superficie mineral oscura, iluminación radial y tramas configurables mediante CSS y SVG.
 
-![Ejemplo de fondo mineral con trama de triángulos low poly generado con Materia](./assets/materia-preview.png)
+![Ejemplo de fondo mineral con trama de triángulos low poly generado con DynamicMateria](./assets/trama-low-poly.png)
 
-*Ejemplo de la vista previa con una trama low poly. Los rótulos no se incluyen en las exportaciones.*
+*Ejemplo de fondo con una trama low poly.*
 
 ## Contenido
 
 - [Características](#características)
 - [Inicio rápido](#inicio-rápido)
 - [Tramas disponibles](#tramas-disponibles)
+- [Galería de tramas](#galería-de-tramas)
 - [Controles](#controles)
 - [Exportación e integración](#exportación-e-integración)
 - [Detalles técnicos](#detalles-técnicos)
@@ -54,6 +55,20 @@ Solo se muestra una trama a la vez. El grano mineral y los microarañazos se man
 
 El tamaño de las figuras y la separación de nodos son relativos al lienzo. Los círculos 3D son una composición estática; la perspectiva es un efecto visual.
 
+## Galería de tramas
+
+Estos ejemplos muestran las opciones disponibles sobre la textura mineral. Los colores y la intensidad se pueden ajustar en el generador.
+
+| Sin trama | Triángulos low poly |
+| --- | --- |
+| ![Superficie mineral sin trama](./assets/trama-sin-trama.png) | ![Trama de triángulos low poly](./assets/trama-low-poly.png) |
+| **Triángulos regulares** | **Hexágonos** |
+| ![Trama de triángulos regulares](./assets/trama-triangulos.png) | ![Trama de hexágonos](./assets/trama-hexagonos.png) |
+| **Red de nodos** | **Células** |
+| ![Trama de red de nodos](./assets/trama-red.png) | ![Trama de células](./assets/trama-celulas.png) |
+| **Círculos 3D** | **Niebla** |
+| ![Trama de círculos 3D](./assets/trama-circulos-3d.png) | ![Trama de niebla](./assets/trama-niebla.png) |
+
 ## Controles
 
 | Sección | Control | Rango |
@@ -93,7 +108,7 @@ Por ejemplo, puedes darle altura de pantalla completa:
 
 El bloque generado incluye un color plano de respaldo, variables CSS y los SVG necesarios incrustados como datos. Variables como `--base-color`, `--light-x`, `--light-y`, `--light-radius`, `--light-opacity`, `--grain-opacity` y `--scratch-opacity` permiten ajustar el resultado. La trama seleccionada y sus parámetros se incorporan al SVG generado.
 
-Si el navegador no permite el acceso automático al portapapeles, Materia abre el panel de código y lo selecciona para que puedas copiarlo manualmente.
+Si el navegador no permite el acceso automático al portapapeles, DynamicMateria abre el panel de código y lo selecciona para que puedas copiarlo manualmente.
 
 ### Descargar SVG o PNG
 
@@ -111,10 +126,10 @@ Ambos se exportan a **1920 × 1080 píxeles**, sin los rótulos de la vista prev
 - Grano generado con `feTurbulence` y una tesela SVG de **192 × 192 píxeles** repetida.
 - Tramas y microarañazos generados mediante SVG, sin imágenes externas de mapa de bits.
 - Actualizaciones de los controles agrupadas con `requestAnimationFrame`. El rendimiento real depende del navegador y del dispositivo.
-- La imagen de este README es solo una captura de ejemplo; la aplicación no la necesita para funcionar.
+- Las imágenes de este README son capturas de ejemplo; la aplicación no las necesita para funcionar.
 
 ## Compatibilidad
 
-Materia está pensado para navegadores modernos con soporte para gradientes CSS, SVG, canvas y modos de mezcla. La apariencia de los modos de mezcla y filtros puede variar entre navegadores y aplicaciones que abren SVG.
+DynamicMateria está pensado para navegadores modernos con soporte para gradientes CSS, SVG, canvas y modos de mezcla. La apariencia de los modos de mezcla y filtros puede variar entre navegadores y aplicaciones que abren SVG.
 
 El acceso al portapapeles puede requerir un contexto seguro o permisos del navegador. La exportación PNG requiere que el navegador permita dibujar el SVG generado en un canvas.
