@@ -155,6 +155,19 @@
             <div class="field"><div class="field-line"><label for="scratches">Microarañazos</label><output for="scratches" id="scratches-value"></output></div><input id="scratches" type="range" min="0" max="0.08" step="0.01" value="0.04"></div>
           </section>
 
+          <section class="section" aria-labelledby="pattern-title">
+            <div class="section-heading">
+              <h2 id="pattern-title">Trama geométrica</h2>
+              <span class="section-icon" aria-hidden="true">◇</span>
+            </div>
+            <div class="field"><div class="field-line"><label for="pattern">Tipo de trama</label></div><select id="pattern"><option value="none">Sin trama</option><option value="lowpoly">Triángulos low poly</option><option value="triangles">Triángulos regulares</option><option value="hexagons">Hexágonos</option><option value="net">Red de nodos</option><option value="cells">Células</option><option value="rings">Círculos 3D</option><option value="fog">Niebla</option></select></div>
+            <div class="field" id="pattern-size-field" hidden><div class="field-line"><label for="patternSize" id="pattern-size-label">Tamaño de figuras</label><output for="patternSize" id="patternSize-value"></output></div><input id="patternSize" type="range" min="40" max="160" step="10" value="100"></div>
+            <div class="field" id="pattern-opacity-field" hidden><div class="field-line"><label for="patternOpacity" id="pattern-opacity-label">Opacidad de la trama</label><output for="patternOpacity" id="patternOpacity-value"></output></div><input id="patternOpacity" type="range" min="0" max="0.65" step="0.01" value="0.25"></div>
+            <div class="field" id="fog-position-field" hidden><div class="field-line"><label for="fogY">Posición vertical de la niebla</label><output for="fogY" id="fogY-value"></output></div><input id="fogY" type="range" min="0" max="100" step="1" value="76"></div>
+            <div class="field" id="rings-palette-field" hidden><div class="field-line"><label for="ringsPalette">Paleta de círculos</label></div><select id="ringsPalette"><option value="multicolor">Multicolor</option><option value="single">Un solo color</option></select></div>
+            <div class="field" id="pattern-color-field" hidden><div class="field-line"><label for="patternColor">Color de la trama</label></div><div class="color-control"><input id="patternColor" type="color" value="#c2c8ce"><span id="patternColor-value">#C2C8CE</span></div></div>
+          </section>
+
           <section class="section" aria-labelledby="color-title">
             <div class="section-heading">
               <h2 id="color-title">Color</h2>
@@ -204,7 +217,7 @@
       "use strict";
 
       const $ = (id) => document.getElementById(id);
-      const controls = ["lightX", "lightY", "radius", "brightness", "frequency", "grain", "scratches"];
+      const controls = ["lightX", "lightY", "radius", "brightness", "frequency", "grain", "scratches", "patternSize", "patternOpacity", "fogY"];
       const temperatures = {
         neutral: "145, 153, 161",
         cool: "139, 155, 171",
@@ -220,6 +233,13 @@
       let acceptedBase = $("base").value;
       let currentCss = "";
       let renderedFrequency;
+      let renderedPattern;
+      let cachedPatternKey;
+      let cachedPattern;
+      let cachedNetSize;
+      let cachedNet;
+      let cachedCellsSize;
+      let cachedCells;
       let scheduled = false;
       let statusTimer;
 
@@ -237,7 +257,10 @@
           radius: Number($("radius").value), brightness: Number($("brightness").value),
           frequency: Number($("frequency").value), grain: Number($("grain").value),
           scratches: Number($("scratches").value), base: acceptedBase,
-          light: temperatures[$("temperature").value]
+          light: temperatures[$("temperature").value], pattern: $("pattern").value,
+          patternSize: Number($("patternSize").value), patternOpacity: Number($("patternOpacity").value),
+          patternColor: $("patternColor").value, fogY: Number($("fogY").value),
+          ringsPalette: $("ringsPalette").value
         };
       }
 
@@ -254,9 +277,223 @@
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 600" preserveAspectRatio="none"><g fill="none" stroke="#fff" stroke-width="0.7">${lines}</g></svg>`;
       }
 
+      function patternSvg(s) {
+        const key = [s.pattern, s.patternSize, s.patternOpacity, s.patternColor, s.fogY, s.ringsPalette].join("|");
+        if (key === cachedPatternKey) return cachedPattern;
+        cachedPatternKey = key;
+        if (s.pattern === "none") {
+          cachedPattern = "";
+          return cachedPattern;
+        }
+
+        if (s.pattern === "fog") {
+          const fogY = s.fogY * 6;
+          cachedPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none"><defs>
+<radialGradient id="fog" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(200 ${fogY}) scale(600 240)"><stop offset="0" stop-color="#aeb9c1" stop-opacity="1"/><stop offset=".35" stop-color="#aeb9c1" stop-opacity=".55"/><stop offset=".7" stop-color="#aeb9c1" stop-opacity=".13"/><stop offset="1" stop-color="#aeb9c1" stop-opacity="0"/></radialGradient>
+<radialGradient id="fog-secondary" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(780 ${fogY - 72}) scale(500 204)"><stop offset="0" stop-color="#aeb9c1" stop-opacity="1"/><stop offset=".35" stop-color="#aeb9c1" stop-opacity=".55"/><stop offset=".7" stop-color="#aeb9c1" stop-opacity=".13"/><stop offset="1" stop-color="#aeb9c1" stop-opacity="0"/></radialGradient>
+</defs><rect width="1000" height="600" fill="url(#fog-secondary)" opacity="${s.patternOpacity * .65}"/><rect width="1000" height="600" fill="url(#fog)" opacity="${s.patternOpacity}"/></svg>`;
+          return cachedPattern;
+        }
+
+        const shapes = [];
+        const randomAt = (x, y, salt) => {
+          const value = Math.sin(x * 127.1 + y * 311.7 + salt * 74.7) * 43758.5453;
+          return value - Math.floor(value);
+        };
+        const point = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+
+        if (s.pattern === "rings") {
+          const palette = ["#ff126a", "#ff00a8", "#fff03a", "#adff2f", "#20e9ea", "#2977ff", "#ff7136", "#a9dce1"];
+          const arcs = [];
+          const scale = s.patternSize / 100;
+          for (let i = 49; i >= 0; i--) {
+            const rx = (24 + i * 19) * scale;
+            const ry = rx * 0.32;
+            const cx = 340;
+            const cy = 335 + Math.min(rx * 0.1, 70);
+            const start = randomAt(i, 1, 21) * Math.PI * 2;
+            const sweep = (0.32 + randomAt(i, 2, 22) * 0.54) * Math.PI * 2;
+            const end = start + sweep;
+            const from = point(cx + rx * Math.cos(start), cy + ry * Math.sin(start));
+            const to = point(cx + rx * Math.cos(end), cy + ry * Math.sin(end));
+            const thickness = i < 10 ? 5 + randomAt(i, 3, 23) * 11 : 0.8 + randomAt(i, 3, 23) * 3.2;
+            const opacity = s.patternOpacity * (0.55 + randomAt(i, 4, 24) * 0.45);
+            const color = s.ringsPalette === "single" ? s.patternColor : palette[i % palette.length];
+            arcs.push(`<path d="M${from} A${rx.toFixed(1)},${ry.toFixed(1)} 0 ${sweep > Math.PI ? 1 : 0} 1 ${to}" stroke="${color}" stroke-width="${thickness.toFixed(1)}" opacity="${opacity.toFixed(3)}"/>`);
+          }
+          cachedPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none"><g fill="none">${arcs.join("")}</g></svg>`;
+          return cachedPattern;
+        }
+
+        if (s.pattern === "cells") {
+          const size = s.patternSize * 0.65;
+          if (cachedCellsSize !== s.patternSize) {
+            const rows = Math.ceil(600 / (size * 0.866));
+            const columns = Math.ceil(1000 / size);
+            const seeds = new Map();
+            for (let row = -2; row <= rows + 2; row++) {
+              for (let col = -2; col <= columns + 2; col++) {
+                seeds.set(`${row}:${col}`, {
+                  x: size * (col + (row % 2 ? 0.5 : 0) + (randomAt(col, row, 11) - 0.5) * 0.45),
+                  y: size * (row * 0.866 + (randomAt(col, row, 12) - 0.5) * 0.35)
+                });
+              }
+            }
+            const paths = [];
+            for (let row = -1; row <= rows + 1; row++) {
+              for (let col = -1; col <= columns + 1; col++) {
+                const seed = seeds.get(`${row}:${col}`);
+                if (seed.x < -size || seed.x > 1000 + size || seed.y < -size || seed.y > 600 + size) continue;
+                let vertices = [
+                  { x: seed.x - size * 1.5, y: seed.y - size * 1.5 },
+                  { x: seed.x + size * 1.5, y: seed.y - size * 1.5 },
+                  { x: seed.x + size * 1.5, y: seed.y + size * 1.5 },
+                  { x: seed.x - size * 1.5, y: seed.y + size * 1.5 }
+                ];
+                for (let dy = -2; dy <= 2 && vertices.length; dy++) {
+                  for (let dx = -2; dx <= 2 && vertices.length; dx++) {
+                    if (dx === 0 && dy === 0) continue;
+                    const neighbor = seeds.get(`${row + dy}:${col + dx}`);
+                    if (!neighbor) continue;
+                    const nx = neighbor.x - seed.x;
+                    const ny = neighbor.y - seed.y;
+                    const mx = (neighbor.x + seed.x) / 2;
+                    const my = (neighbor.y + seed.y) / 2;
+                    const distance = (vertex) => (vertex.x - mx) * nx + (vertex.y - my) * ny;
+                    const clipped = [];
+                    let previous = vertices[vertices.length - 1];
+                    let previousDistance = distance(previous);
+                    for (const vertex of vertices) {
+                      const currentDistance = distance(vertex);
+                      if ((previousDistance <= 0) !== (currentDistance <= 0)) {
+                        const t = previousDistance / (previousDistance - currentDistance);
+                        clipped.push({ x: previous.x + t * (vertex.x - previous.x), y: previous.y + t * (vertex.y - previous.y) });
+                      }
+                      if (currentDistance <= 0) clipped.push(vertex);
+                      previous = vertex;
+                      previousDistance = currentDistance;
+                    }
+                    vertices = clipped;
+                  }
+                }
+                if (vertices.length < 3) continue;
+                const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+                const last = vertices[vertices.length - 1];
+                const start = midpoint(last, vertices[0]);
+                let path = `M${point(start.x, start.y)}`;
+                for (let i = 0; i < vertices.length; i++) {
+                  const vertex = vertices[i];
+                  const after = midpoint(vertex, vertices[(i + 1) % vertices.length]);
+                  path += ` Q${point(vertex.x, vertex.y)} ${point(after.x, after.y)}`;
+                }
+                paths.push(`<path d="${path} Z"/>`);
+              }
+            }
+            cachedCells = paths.join("");
+            cachedCellsSize = s.patternSize;
+          }
+          cachedPattern = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none"><defs><filter id="cell-glow" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(size * 0.09).toFixed(2)}"/></filter><g id="cell-shapes">${cachedCells}</g></defs><use href="#cell-shapes" xlink:href="#cell-shapes" fill="${s.patternColor}" fill-opacity="${(s.patternOpacity * 0.16).toFixed(3)}" stroke="${s.patternColor}" stroke-width="${(size * 0.2).toFixed(2)}" stroke-opacity="${(s.patternOpacity * 0.8).toFixed(3)}" filter="url(#cell-glow)"/><use href="#cell-shapes" xlink:href="#cell-shapes" fill="none" stroke="${s.patternColor}" stroke-width="${(size * 0.025).toFixed(2)}" stroke-opacity="${(s.patternOpacity * 0.3).toFixed(3)}"/></svg>`;
+          return cachedPattern;
+        }
+
+        if (s.pattern === "net") {
+          if (cachedNetSize !== s.patternSize) {
+            const count = Math.min(350, Math.round(780000 / (s.patternSize * s.patternSize)));
+            const nodes = Array.from({ length: count }, (_, index) => ({
+              x: -40 + 1080 * randomAt(index, 1, 6),
+              y: -30 + 660 * randomAt(index, 2, 7)
+            }));
+            const connections = new Set();
+            const edges = [];
+            for (let i = 0; i < nodes.length; i++) {
+              const neighbors = [];
+              for (let j = 0; j < nodes.length; j++) {
+                if (i === j) continue;
+                const distance = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y);
+                if (distance < s.patternSize * 1.45) neighbors.push({ index: j, distance });
+              }
+              neighbors.sort((a, b) => a.distance - b.distance);
+              for (const neighbor of neighbors.slice(0, 4)) {
+                const j = neighbor.index;
+                const key = `${Math.min(i, j)}:${Math.max(i, j)}`;
+                if (connections.has(key)) continue;
+                connections.add(key);
+                edges.push({ from: i, to: j, strength: 0.45 + 0.55 * (1 - neighbor.distance / (s.patternSize * 1.45)) });
+              }
+            }
+            cachedNet = { nodes, edges };
+            cachedNetSize = s.patternSize;
+          }
+          const { nodes, edges } = cachedNet;
+          const lines = edges.map(({ from, to, strength }) => {
+            const opacity = (s.patternOpacity * strength).toFixed(3);
+            return `<line x1="${nodes[from].x.toFixed(1)}" y1="${nodes[from].y.toFixed(1)}" x2="${nodes[to].x.toFixed(1)}" y2="${nodes[to].y.toFixed(1)}" opacity="${opacity}"/>`;
+          });
+          const dots = nodes.map((node, index) => {
+            const radius = (1.6 + randomAt(index, 3, 8) * 1.1).toFixed(1);
+            const opacity = (s.patternOpacity * (0.8 + randomAt(index, 4, 9) * 0.2)).toFixed(3);
+            return `<circle cx="${node.x.toFixed(1)}" cy="${node.y.toFixed(1)}" r="${radius}" opacity="${opacity}"/>`;
+          });
+          cachedPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none"><g fill="none" stroke="${s.patternColor}" stroke-width="1.25">${lines.join("")}</g><g fill="${s.patternColor}">${dots.join("")}</g></svg>`;
+          return cachedPattern;
+        }
+
+        const polygon = (points, x, y, salt) => {
+          const opacity = (s.patternOpacity * (0.25 + 0.75 * randomAt(x, y, salt))).toFixed(3);
+          shapes.push(`<polygon points="${points.join(" ")}" fill-opacity="${opacity}"/>`);
+        };
+
+        if (s.pattern === "hexagons") {
+          const radius = s.patternSize / Math.sqrt(3);
+          const rows = Math.ceil(600 / (radius * 1.5)) + 1;
+          const columns = Math.ceil(1000 / s.patternSize) + 1;
+          for (let row = -1; row <= rows; row++) {
+            for (let col = -1; col <= columns; col++) {
+              const x = col * s.patternSize + (row % 2 ? s.patternSize / 2 : 0);
+              const y = row * radius * 1.5;
+              const points = Array.from({ length: 6 }, (_, index) => {
+                const angle = Math.PI / 180 * (60 * index - 30);
+                return point(x + radius * Math.cos(angle), y + radius * Math.sin(angle));
+              });
+              polygon(points, col, row, 0);
+            }
+          }
+        } else {
+          const columns = Math.ceil(1000 / s.patternSize);
+          const rows = Math.ceil(600 / s.patternSize);
+          const cellWidth = 1000 / columns;
+          const cellHeight = 600 / rows;
+          const vertex = (col, row) => {
+            const jitter = s.pattern === "lowpoly" ? 0.3 : 0;
+            const x = col * cellWidth + (col > 0 && col < columns ? (randomAt(col, row, 1) - 0.5) * cellWidth * jitter : 0);
+            const y = row * cellHeight + (row > 0 && row < rows ? (randomAt(col, row, 2) - 0.5) * cellHeight * jitter : 0);
+            return point(x, y);
+          };
+          for (let row = 0; row < rows; row++) {
+            for (let col = 0; col < columns; col++) {
+              const a = vertex(col, row);
+              const b = vertex(col + 1, row);
+              const c = vertex(col, row + 1);
+              const d = vertex(col + 1, row + 1);
+              if (s.pattern === "lowpoly" && randomAt(col, row, 3) > 0.5) {
+                polygon([a, b, d], col, row, 4);
+                polygon([a, d, c], col, row, 5);
+              } else {
+                polygon([a, b, c], col, row, 4);
+                polygon([b, d, c], col, row, 5);
+              }
+            }
+          }
+        }
+        cachedPattern = `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none"><g fill="${s.patternColor}">${shapes.join("")}</g></svg>`;
+        return cachedPattern;
+      }
+
       function makeCss(s) {
         const noise = svgData(noiseSvg(s.frequency));
         const scratches = svgData(scratchSvg());
+        const pattern = patternSvg(s);
+        const patternLayer = pattern ? `    url("${svgData(pattern)}"),\n` : "";
         return `/* Añade la clase generated-background a tu elemento. */
 .generated-background {
   --base-color: ${s.base};
@@ -273,12 +510,14 @@
   background-color: #171b1f; /* Color de respaldo */
   background-image:
     radial-gradient(ellipse 85% 90% at 50% 40%, transparent 25%, rgba(10, 13, 16, .64) 100%),
-    radial-gradient(ellipse var(--light-radius) var(--light-radius) at var(--light-x) var(--light-y),
+${patternLayer}    radial-gradient(ellipse var(--light-radius) var(--light-radius) at var(--light-x) var(--light-y),
       rgba(var(--light-rgb), var(--light-opacity)) 0%,
       rgba(var(--light-rgb), calc(var(--light-opacity) * .55)) 32%,
       rgba(var(--light-rgb), calc(var(--light-opacity) * .16)) 65%,
       rgba(var(--light-rgb), 0) 100%),
     linear-gradient(var(--base-color), var(--base-color));
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 .generated-background::before,
 .generated-background::after {
@@ -311,14 +550,26 @@
           const value = Number(input.value);
           const percent = (value - Number(input.min)) / (Number(input.max) - Number(input.min)) * 100;
           input.style.setProperty("--progress", percent + "%");
-          $(id + "-value").value = id === "frequency" ? value.toFixed(2) : Math.round(value * (["brightness", "grain", "scratches"].includes(id) ? 100 : 1)) + "%";
+          $(id + "-value").value = id === "frequency" ? value.toFixed(2) : id === "patternSize" ? value + ($("pattern").value === "rings" ? "%" : " u") : Math.round(value * (["brightness", "grain", "scratches", "patternOpacity"].includes(id) ? 100 : 1)) + "%";
         }
         $("base-value").textContent = acceptedBase.toUpperCase();
+        $("patternColor-value").textContent = $("patternColor").value.toUpperCase();
         const state = settings();
+        const isFog = state.pattern === "fog";
+        const isRings = state.pattern === "rings";
+        const hasPattern = state.pattern !== "none";
+        $("pattern-size-field").hidden = !hasPattern || isFog;
+        $("pattern-color-field").hidden = !hasPattern || isFog || (isRings && state.ringsPalette === "multicolor");
+        $("pattern-opacity-field").hidden = !hasPattern;
+        $("fog-position-field").hidden = !isFog;
+        $("rings-palette-field").hidden = !isRings;
+        $("pattern-size-label").textContent = state.pattern === "net" ? "Separación de nodos" : state.pattern === "cells" ? "Tamaño de células" : isRings ? "Escala de los círculos" : "Tamaño de figuras";
+        $("pattern-opacity-label").textContent = isFog ? "Intensidad de niebla" : "Opacidad de la trama";
         currentCss = makeCss(state);
-        if (renderedFrequency !== state.frequency) {
+        if (renderedFrequency !== state.frequency || renderedPattern !== cachedPatternKey) {
           $("generated-style").textContent = currentCss;
           renderedFrequency = state.frequency;
+          renderedPattern = cachedPatternKey;
         }
         const previewStyle = document.querySelector(".preview-background").style;
         previewStyle.setProperty("--base-color", state.base);
@@ -362,6 +613,7 @@
 </defs>
 <rect width="100%" height="100%" fill="${s.base}"/>
 <rect width="100%" height="100%" fill="url(#light)"/>
+${patternSvg(s)}
 <rect width="100%" height="100%" fill="url(#vignette)"/>
 <rect width="100%" height="100%" fill="url(#grain)" opacity="${s.grain}" style="mix-blend-mode:overlay"/>
 <svg width="100%" height="100%" viewBox="0 0 1000 600" preserveAspectRatio="none" opacity="${s.scratches}" style="mix-blend-mode:screen"><g fill="none" stroke="#fff" stroke-width=".7">${lines}</g></svg>
@@ -445,6 +697,13 @@
           grain: random(.07, .16, .01), scratches: random(.02, .07, .01)
         };
         for (const [id, value] of Object.entries(values)) $(id).value = value;
+        if ($("pattern").value === "fog") {
+          $("fogY").value = random(50, 90);
+          $("patternOpacity").value = random(.12, .25, .01);
+        } else if ($("pattern").value !== "none") {
+          $("patternSize").value = random(70, 140, 10);
+          $("patternOpacity").value = random(.15, .35, .01);
+        }
         const bases = ["#2d3339", "#30363b", "#292f35", "#343b41", "#282e32"];
         acceptedBase = bases[Math.floor(Math.random() * bases.length)];
         $("base").value = acceptedBase;
@@ -456,6 +715,9 @@
 
       for (const id of controls) $(id).addEventListener("input", scheduleUpdate);
       $("temperature").addEventListener("change", scheduleUpdate);
+      $("pattern").addEventListener("change", scheduleUpdate);
+      $("ringsPalette").addEventListener("change", scheduleUpdate);
+      $("patternColor").addEventListener("input", scheduleUpdate);
       $("base").addEventListener("input", (event) => {
         const value = event.target.value;
         const red = parseInt(value.slice(1, 3), 16);
