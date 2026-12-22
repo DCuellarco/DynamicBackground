@@ -23,6 +23,7 @@
 - **Iluminación radial:** cambia la posición, difusión e intensidad del foco de luz.
 - **Textura mineral:** controla la densidad y opacidad del grano y la visibilidad de los microarañazos.
 - **Tramas procedurales:** elige entre figuras geométricas, una red, células, círculos con perspectiva o niebla.
+- **Texto opcional:** añade hasta 15 caracteres, arrástralos sobre la vista previa y ajusta su posición, tamaño, color y opacidad.
 - **Color:** selecciona un color base oscuro y una temperatura neutra, fría o cálida.
 - **Variaciones:** genera nuevas combinaciones de luz, textura y color; también varían los ajustes de la trama seleccionada.
 - **Exportación:** copia el CSS o descarga el fondo en SVG o PNG.
@@ -34,7 +35,8 @@
 2. Abre [`index.html`](./index.html) en un navegador moderno.
 3. Ajusta la iluminación, textura y color.
 4. En **Trama geométrica**, selecciona una opción y modifica sus controles.
-5. Usa **Copiar CSS**, **SVG** o **PNG** para llevar el resultado a tu proyecto.
+5. Si lo deseas, activa **Mostrar texto** y ajusta o arrastra el texto sobre la vista previa.
+6. Usa **Copiar CSS**, **SVG** o **PNG** para llevar el resultado a tu proyecto.
 
 El botón de pantalla completa de la vista previa permite examinar el fondo sin el resto de la interfaz. Presiona `Esc` para volver a la vista normal.
 
@@ -83,8 +85,13 @@ Estos ejemplos muestran las opciones disponibles sobre la textura mineral. Los c
 | Trama | Escala de círculos 3D | 40–160 % |
 | Trama | Opacidad o intensidad de niebla | 0–65 % |
 | Trama | Posición vertical de la niebla | 0–100 % |
+| Texto | Contenido | Hasta 15 caracteres |
+| Texto | Posición horizontal y vertical | 0–100 % |
+| Texto | Tamaño | 24–240 px en el lienzo de exportación |
+| Texto | Opacidad | 0–100 % |
 
 El selector de color base acepta tonos oscuros, neutros o fríos. El color de la trama se puede elegir independientemente cuando la opción seleccionada lo permite.
+El texto se puede utilizar con cualquier trama y también se puede posicionar con los controles, sin necesidad de arrastrarlo. Las posiciones indican el centro del texto; cerca de los bordes puede quedar parcialmente fuera del lienzo. Al activar el texto, la vista previa adopta la proporción 16:9 de la exportación.
 
 ## Exportación e integración
 
@@ -107,6 +114,7 @@ Por ejemplo, puedes darle altura de pantalla completa:
 ```
 
 El bloque generado incluye un color plano de respaldo, variables CSS y los SVG necesarios incrustados como datos. Variables como `--base-color`, `--light-x`, `--light-y`, `--light-radius`, `--light-opacity`, `--grain-opacity` y `--scratch-opacity` permiten ajustar el resultado. La trama seleccionada y sus parámetros se incorporan al SVG generado.
+Si el texto está activado y no está vacío, también se incorpora como SVG al CSS copiado y a las exportaciones. Su tamaño y posición son relativos al lienzo y pueden deformarse si cambia su proporción.
 
 Si el navegador no permite el acceso automático al portapapeles, DynamicMateria abre el panel de código y lo selecciona para que puedas copiarlo manualmente.
 
@@ -117,7 +125,7 @@ Si el navegador no permite el acceso automático al portapapeles, DynamicMateria
 | **SVG** | `materia-fondo.svg` | Fondo vectorial con las capas y la trama seleccionada. |
 | **PNG** | `materia-fondo.png` | Imagen rasterizada del fondo. |
 
-Ambos se exportan a **1920 × 1080 píxeles**, sin los rótulos de la vista previa. El PNG se genera mediante un canvas del navegador.
+Ambos se exportan a **1920 × 1080 píxeles**, sin los rótulos de la interfaz de vista previa y con el texto opcional configurado. El PNG se genera mediante un canvas del navegador.
 
 ## Detalles técnicos
 
