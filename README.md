@@ -2,6 +2,12 @@
 
 **DynamicMateria** es un generador web interactivo de fondos procedurales. Combina una superficie mineral oscura, iluminación radial y tramas configurables mediante CSS y SVG.
 
+> [!TIP]
+> ### 🚀 [¡Prueba DynamicMateria en línea!](https://www.dccompanycorp.com/DynamicBackground/)
+>
+> Explora el generador directamente en tu navegador, sin instalar nada:
+> **https://www.dccompanycorp.com/DynamicBackground/**
+
 ![Ejemplo de fondo mineral con trama de triángulos low poly generado con DynamicMateria](./assets/trama-low-poly.png)
 
 *Ejemplo de fondo con una trama low poly.*
