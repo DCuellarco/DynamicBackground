@@ -25,7 +25,7 @@
 
 ## Características
 
-- **Vista previa en vivo:** ajusta el fondo desde una interfaz oscura y adaptable a diferentes pantallas.
+- **Vista previa en vivo:** ajusta el fondo desde una interfaz oscura con controles organizados en pestañas y adaptada a diferentes pantallas.
 - **Iluminación radial:** cambia la posición, difusión e intensidad del foco de luz.
 - **Textura mineral:** controla la densidad y opacidad del grano y la visibilidad de los microarañazos.
 - **Tramas procedurales:** elige entre figuras geométricas, una red, células, círculos con perspectiva o niebla.
@@ -39,12 +39,13 @@
 
 1. Descarga o clona este repositorio.
 2. Abre [`index.html`](./index.html) en un navegador moderno.
-3. Ajusta la iluminación, textura y color.
-4. En **Trama geométrica**, selecciona una opción y modifica sus controles.
-5. Si lo deseas, activa **Mostrar texto** y ajusta o arrastra el texto sobre la vista previa.
+3. Usa las pestañas **Luz**, **Textura** y **Color** para ajustar el fondo.
+4. En **Trama**, selecciona una opción y modifica sus controles.
+5. Si lo deseas, abre **Texto**, activa **Mostrar texto** y ajusta o arrastra el texto sobre la vista previa.
 6. Usa **Copiar CSS**, **SVG** o **PNG** para llevar el resultado a tu proyecto.
 
 El botón de pantalla completa de la vista previa permite examinar el fondo sin el resto de la interfaz. Presiona `Esc` para volver a la vista normal.
+En pantallas extremadamente bajas puede aparecer desplazamiento para mantener todos los controles accesibles.
 
 ## Tramas disponibles
 
@@ -97,7 +98,7 @@ Estos ejemplos muestran las opciones disponibles sobre la textura mineral. Los c
 | Texto | Opacidad | 0–100 % |
 
 El selector de color base acepta tonos oscuros, neutros o fríos. El color de la trama se puede elegir independientemente cuando la opción seleccionada lo permite.
-El texto se puede utilizar con cualquier trama y también se puede posicionar con los controles, sin necesidad de arrastrarlo. Las posiciones indican el centro del texto; cerca de los bordes puede quedar parcialmente fuera del lienzo. Al activar el texto, la vista previa adopta la proporción 16:9 de la exportación.
+El texto se puede utilizar con cualquier trama y también se puede posicionar con los controles, sin necesidad de arrastrarlo. Las posiciones indican el centro del texto; cerca de los bordes puede quedar parcialmente fuera del lienzo. Al activar el texto, el fondo se muestra con la proporción 16:9 de la exportación dentro de la vista previa.
 
 ## Exportación e integración
 
