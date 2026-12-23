@@ -30,7 +30,7 @@
 - **Textura mineral:** controla la densidad y opacidad del grano y la visibilidad de los microarañazos.
 - **Tramas procedurales:** elige entre figuras geométricas, una red, células, círculos con perspectiva o niebla.
 - **Texto opcional:** añade hasta 15 caracteres, arrástralos sobre la vista previa y ajusta su posición, tamaño, color y opacidad.
-- **Color:** selecciona un color base oscuro y una temperatura neutra, fría o cálida.
+- **Color:** selecciona libremente el color base y una temperatura neutra, fría o cálida.
 - **Variaciones:** genera nuevas combinaciones de luz, textura y color; también varían los ajustes de la trama seleccionada.
 - **Exportación:** copia el CSS o descarga el fondo en SVG o PNG.
 - **Sin dependencias:** funciona localmente, sin instalación ni imágenes externas para renderizar el fondo.
@@ -97,7 +97,7 @@ Estos ejemplos muestran las opciones disponibles sobre la textura mineral. Los c
 | Texto | Tamaño | 24–240 px en el lienzo de exportación |
 | Texto | Opacidad | 0–100 % |
 
-El selector de color base acepta tonos oscuros, neutros o fríos. El color de la trama se puede elegir independientemente cuando la opción seleccionada lo permite.
+El selector de color base acepta cualquier color. El color de la trama se puede elegir independientemente cuando la opción seleccionada lo permite.
 El texto se puede utilizar con cualquier trama y también se puede posicionar con los controles, sin necesidad de arrastrarlo. Las posiciones indican el centro del texto; cerca de los bordes puede quedar parcialmente fuera del lienzo. Al activar el texto, el fondo se muestra con la proporción 16:9 de la exportación dentro de la vista previa.
 
 ## Exportación e integración
